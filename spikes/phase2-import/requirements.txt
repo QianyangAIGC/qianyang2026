@@ -1,0 +1,4 @@
+Pillow>=11,<13
+pypdf>=5,<7
+python-pptx>=1,<2
+reportlab>=4,<5

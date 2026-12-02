@@ -1,0 +1,13 @@
+.section { display: grid; gap: 14px; margin-bottom: 28px; min-width: 0; }
+.section h2 { font-size: clamp(1.35rem, 3vw, 1.8rem); font-weight: 700; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 14px; }
+.history { display: grid; gap: 10px; }
+.history li, .result, .example { border: 1px solid var(--border); padding: 12px; border-radius: var(--radius-small, 8px); }
+.history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
+.result { overflow-wrap: anywhere; }
+.result p { white-space: pre-wrap; }
+.result strong, .result ul { display: block; margin-block: 6px; }
+.example { display: grid; gap: 8px; margin-bottom: 8px; }
+.checklist { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 8px; }
+.checklist input { accent-color: var(--foreground); }
+.icon { display: inline-flex; align-items: center; gap: 8px; }

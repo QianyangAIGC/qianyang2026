@@ -1,0 +1,13 @@
+.shell { min-height:100vh; padding:28px clamp(20px,5vw,72px); background:#f7f3ef; color:#1a1a1a; font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif; }
+.nav { display:flex; justify-content:space-between; gap:20px; align-items:center; padding-bottom:24px; border-bottom:1px solid #d8d0c5; }
+.nav strong { font-size:21px; letter-spacing:-.04em; }.nav span,.footer { color:#66615b; font-size:13px; }
+.intro { max-width:1000px; padding:80px 0 68px; }.intro h1 { margin:20px 0 28px; font-size:clamp(44px,7vw,96px); line-height:1.15; letter-spacing:-.055em; font-weight:650; }
+.intro p { max-width:620px; line-height:1.8; }.eyebrow { color:#9a430a; font-size:12px; letter-spacing:.1em; }
+.actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; }.primary,.secondary { display:inline-flex; align-items:center; justify-content:center; gap:28px; padding:12px 22px; min-height:46px; border-radius:999px; text-decoration:none; border:1px solid #1a1a1a; cursor:pointer; font:inherit; }
+.primary { background:#1a1a1a; color:#f7f3ef; }.secondary { background:transparent; color:#1a1a1a; }
+.shell a:focus-visible,.shell button:focus-visible,.shell input:focus-visible { outline:3px solid #9a430a; outline-offset:4px; }
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-top:1px solid #d8d0c5; gap:32px; }.grid article { padding:28px 0; }.grid h2 { margin:18px 0; font-size:25px; }.grid p { line-height:1.8; color:#66615b; }.grid a { display:inline-block; margin-top:12px; text-decoration:underline; text-underline-offset:5px; }
+.footer { margin-top:48px; padding:24px 0; border-top:1px solid #d8d0c5; }.panel { max-width:960px; margin:48px auto; }.panel h1 { font-size:clamp(32px,5vw,56px); margin-bottom:16px; }.panel p { line-height:1.8; }
+.input { display:block; width:100%; max-width:640px; min-height:48px; padding:12px; border:1px solid #8a8175; border-radius:8px; background:#fffaf5; margin:10px 0 22px; }
+.output { white-space:pre-wrap; overflow-wrap:anywhere; padding:20px; background:#eee6dc; border-radius:12px; min-height:100px; margin-top:24px; font-size:14px; }.viewport { width:100%; height:420px; border:1px solid #d8d0c5; border-radius:16px; overflow:hidden; margin:24px 0; }.viewport canvas { display:block; width:100%; height:100%; }
+@media(max-width:700px) { .grid { grid-template-columns:1fr; gap:0; }.grid article + article { border-top:1px solid #d8d0c5; }.intro { padding:48px 0; }.nav { align-items:flex-start; }.nav span { max-width:110px; text-align:right; }.viewport { height:320px; } }

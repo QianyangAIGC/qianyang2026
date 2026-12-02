@@ -1,0 +1,7 @@
+.form, .section { display: grid; gap: 16px; }
+.section { max-width: 860px; }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; align-items: end; gap: 12px; }
+.record { padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
+.record > :not(legend) + * { margin-block-start: 10px; }
+.record summary { cursor: pointer; font-weight: 750; }
+@media(max-width: 680px) { .line { grid-template-columns: minmax(0, 1fr); } }

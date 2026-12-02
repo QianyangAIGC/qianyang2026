@@ -1,0 +1,2 @@
+# Keep the PDF cross-reference offsets intact on Windows checkouts.
+tests/fixtures/knowledge/delivery-fixture.pdf binary

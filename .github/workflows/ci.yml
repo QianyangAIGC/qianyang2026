@@ -1,0 +1,107 @@
+name: Studio checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: studio-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: studio_test
+          POSTGRES_PASSWORD: ephemeral-ci-only
+          POSTGRES_DB: studio_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U studio_test -d studio_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      STUDIO_APP_ENV: test
+      STUDIO_PLATFORM: generic
+      STUDIO_DATABASE_URL: postgresql://studio_test:ephemeral-ci-only@127.0.0.1:5432/studio_test
+      STUDIO_DATABASE_SSL: disable
+      STUDIO_TEST_DATABASE_URL: postgresql://studio_test:ephemeral-ci-only@127.0.0.1:5432/studio_test
+      STUDIO_TEST_LEGACY_SENTINEL: 'true'
+      STUDIO_STORAGE_PROVIDER: local
+      STUDIO_LOCAL_STORAGE_DIR: .local/ci-storage
+      STUDIO_ASSET_LOCAL_DIR: .local/ci-assets
+      STUDIO_ENABLE_PROBES: 'true'
+      STUDIO_ENV_SENTINEL: ci-server-only-marker
+      STUDIO_AUTH_PROVIDER: postgres
+      STUDIO_ADMIN_ORIGIN: http://127.0.0.1:3000
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Pin npm
+        run: npm install --global npm@11.20.0
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run db:verification:setup
+      - run: npm run test:integration
+      - run: npm run test:db
+      - name: Verify AI Gateway, knowledge, profiles and visitor workflows in isolated PostgreSQL
+        shell: bash
+        run: |
+          node -e 'const pg=require("pg"); (async()=>{const c=new pg.Client({connectionString:process.env.STUDIO_TEST_DATABASE_URL});await c.connect();try{for(const name of ["ai","knowledge","profiles","phase14","phase14_browser","quality"]){await c.query("CREATE DATABASE studio_test_"+name);}}finally{await c.end();}})().catch(()=>{process.exitCode=1;});'
+          STUDIO_TEST_DATABASE_URL="${STUDIO_TEST_DATABASE_URL%/*}/studio_test_ai" npm run test:ai:db
+          STUDIO_TEST_DATABASE_URL="${STUDIO_TEST_DATABASE_URL%/*}/studio_test_knowledge" npm run test:knowledge:db
+          STUDIO_TEST_DATABASE_URL="${STUDIO_TEST_DATABASE_URL%/*}/studio_test_profiles" npm run test:profiles:db
+          STUDIO_TEST_DATABASE_URL="${STUDIO_TEST_DATABASE_URL%/*}/studio_test_phase14" npm run test:phase14:db
+      - name: Prepare temporary enterprise administrator
+        shell: bash
+        run: |
+          export STUDIO_BOOTSTRAP_DATABASE_URL="$STUDIO_TEST_DATABASE_URL"
+          export STUDIO_BOOTSTRAP_ADMIN_USERNAME=ci_admin
+          export STUDIO_BOOTSTRAP_ADMIN_NAME=CI
+          export STUDIO_BOOTSTRAP_ADMIN_PASSWORD="$(node -p 'require("node:crypto").randomBytes(24).toString("base64url")')"
+          export STUDIO_SESSION_PEPPER="$(node -p 'require("node:crypto").randomBytes(48).toString("hex")')"
+          printf '::add-mask::%s\n' "$STUDIO_BOOTSTRAP_ADMIN_PASSWORD" "$STUDIO_SESSION_PEPPER"
+          npm run admin:bootstrap
+          printf 'STUDIO_SESSION_PEPPER=%s\nSTUDIO_E2E_ADMIN_USERNAME=%s\nSTUDIO_E2E_ADMIN_PASSWORD=%s\n' \
+            "$STUDIO_SESSION_PEPPER" "$STUDIO_BOOTSTRAP_ADMIN_USERNAME" "$STUDIO_BOOTSTRAP_ADMIN_PASSWORD" >> "$GITHUB_ENV"
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Verify visitor and publishing flows in an isolated browser environment
+        run: STUDIO_ADMIN_TEST_DATABASE_URL="${STUDIO_TEST_DATABASE_URL%/*}/studio_test_phase14_browser" npm run test:admin:local -- --phase14
+      - name: Verify responsive layouts and production route protections
+        run: STUDIO_ADMIN_TEST_DATABASE_URL="${STUDIO_TEST_DATABASE_URL%/*}/studio_test_quality" npm run test:admin:local -- --quality
+      - name: Generate ephemeral probe token
+        run: node -e "require('node:fs').appendFileSync(process.env.GITHUB_ENV, 'STUDIO_PROBE_TOKEN='+require('node:crypto').randomBytes(32).toString('hex')+'\n')"
+      - name: Start and verify production-mode server
+        shell: bash
+        run: |
+          npm start > /tmp/studio-next.log 2>&1 &
+          server_pid=$!
+          npm run knowledge:worker -- --watch > /tmp/studio-knowledge.log 2>&1 &
+          worker_pid=$!
+          trap 'kill "$server_pid" "$worker_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:3000/api/health > /dev/null; then break; fi
+            sleep 1
+          done
+          npm run test:smoke
+          npm run test:e2e
+          npm run test:admin
+          npm run test:assets
+          npm run test:projects
+          npm run test:brand
+          npm run test:capabilities
+          npm run test:showroom
+          npm run test:ai:browser
+          npm run test:knowledge
+          npm run test:profiles

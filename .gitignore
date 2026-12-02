@@ -1,0 +1,83 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+/test-results/
+/playwright-report/
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+!.env.example
+/.local-acceptance/
+/.local/
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+/public/showroom/decoders/
+
+# Private content, generated exports and local service data
+/private/
+/secrets/
+/clients/
+/customer-data/
+/uploads/
+/storage/
+/backups/
+/dumps/
+*.key
+*.p12
+*.pfx
+*.dump
+*.bak
+*.zip
+*.7z
+*.rar
+
+# Store showreels and raw engineering projects in the approved object store.
+*.mp4
+*.mov
+*.webm
+*.avi
+*.blend
+*.fbx
+*.obj
+*.gltf
+*.glb
+*.uproject
+!/public/models/verification.glb
+!/tests/fixtures/assets/color-bars.webm
+
+# Local design reference supplied for review.
+/docs/design/reference.webp
+/docs/references/verdo-reference.webp

@@ -1,0 +1,90 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796133968947,
+      "tag": "0000_enterprise_initial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796134466751,
+      "tag": "0001_relate_projects_to_services",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796134956813,
+      "tag": "0002_enterprise_admin_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796136282501,
+      "tag": "0003_enterprise_media_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796143161298,
+      "tag": "0004_enterprise_project_cms",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796144244613,
+      "tag": "0005_enterprise_brand_site",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796155162924,
+      "tag": "0006_service_technology_experience",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796156110527,
+      "tag": "0007_enterprise_3d_showroom",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796157470909,
+      "tag": "0008_enterprise_ai_gateway",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796158556975,
+      "tag": "0009_enterprise_knowledge_rag",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796189170136,
+      "tag": "0010_enterprise_ai_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796198610723,
+      "tag": "0011_enterprise_advisor_and_site",
+      "breakpoints": true
+    }
+  ]
+}

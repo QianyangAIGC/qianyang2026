@@ -1,0 +1,44 @@
+.studio-theme {
+  --background: #F4EEE5;
+  --surface: #EAE4D9;
+  --stone: #D8D4CB;
+  --foreground: #1A1A1A;
+  --muted: #77736C;
+  --accent: #E87E22;
+  --border: #D5CEC3;
+  --subtle-text: #5B564E;
+  --outline: #8D8478;
+  --focus: #97450A;
+  --danger: #9B342B;
+  --scrim: rgb(26 26 26 / .42);
+  --font-studio: "Manrope Variable", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --display-en: clamp(6rem, 9.5vw, 9rem);
+  --display-zh: clamp(3.5rem, 6.2vw, 5.5rem);
+  --heading: clamp(2.25rem, 4vw, 3.5rem);
+  --body: clamp(1rem, 1.25vw, 1.125rem);
+  --small: .875rem;
+  --space-1: .5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+  --space-5: 2.5rem;
+  --space-6: 3rem;
+  --space-8: 4rem;
+  --space-12: 6rem;
+  --content: 100rem;
+  --gutter: clamp(2.5rem, 5vw, 5rem);
+  --section-space: clamp(4rem, 8vw, 8rem);
+  --radius: 1rem;
+  --pill: 999px;
+  --duration: 180ms;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+@media (max-width: 63.99rem) {
+  .studio-theme { --gutter: clamp(1.5rem, 4vw, 2.5rem); }
+}
+@media (max-width: 39.99rem) {
+  .studio-theme {
+    --gutter: clamp(1.25rem, 5.5vw, 1.5rem);
+    --display-en: clamp(3.5rem, 13vw, 6rem);
+  }
+}

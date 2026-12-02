@@ -1,0 +1,29 @@
+.tabs { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.tabs button[aria-pressed="true"] { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+.uploadBox { display: grid; gap: 12px; padding: 20px; background: var(--surface); border: 1px dashed var(--outline); border-radius: var(--radius); margin-bottom: 24px; }
+.uploadBox h2, .editorTitle { font-size: 1.18rem; font-weight: 800; }
+.fileChooser { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--small); }
+.fileChooser input { max-width: 100%; }
+.fileChooser input::file-selector-button { background: var(--background); color: var(--foreground); border: 1px solid var(--outline); border-radius: var(--pill); padding: 7px 12px; cursor: pointer; min-height: 40px; margin-right: 8px; }
+.check { display: flex; align-items: center; gap: 8px; font-size: var(--small); }
+.check input, .queue progress { accent-color: var(--focus); }
+.queue { display: grid; gap: 8px; }
+.queue li { padding-top: 10px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.queue li > div { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.queue li span { display: block; font-size: var(--small); }
+.queue progress { appearance: none; width: 120px; height: 8px; overflow: hidden; border: 0; border-radius: var(--pill); background: var(--stone); }
+.queue progress::-webkit-progress-bar { background: var(--stone); }
+.queue progress::-webkit-progress-value { background: var(--focus); }
+.queue progress::-moz-progress-bar { background: var(--focus); }
+.filters { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.filters label { display: grid; gap: 3px; font-size: var(--small); width: min(100%, 165px); }
+.filters label:first-child { width: min(100%, 250px); }
+.preview { margin-block: 16px; }
+.preview img, .preview video, .preview iframe { width: 100%; height: auto; max-height: 480px; object-fit: contain; background: var(--surface); border-radius: 8px; }
+.preview iframe { border: 0; height: min(55dvh, 500px); }
+.preview audio { width: 100%; }
+.preview pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; padding: 12px; background: var(--surface); }
+.embedList { display: grid; gap: 12px; margin-top: 24px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.embedList h3 { overflow-wrap: anywhere; }
+.embedForm { max-width: 680px; display: grid; gap: 12px; }
+.embedForm textarea { min-height: 120px; }
