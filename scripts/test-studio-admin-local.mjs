@@ -57,6 +57,8 @@ const env = {
   STUDIO_LOCAL_STORAGE_DIR: `${assetsRoot}/probes`,
   STUDIO_LAB_OPENAI_API_KEY: "",
   STUDIO_LAB_OPENAI_MODEL: "",
+  STUDIO_AI_KEY_GEMINI: "", STUDIO_AI_KEY_QWEN: "", STUDIO_AI_KEY_MISTRAL: "",
+  STUDIO_AI_KEY_DEEPSEEK: "",
   STUDIO_AI_KEY_OPENAI: realGatewayTest ? process.env.STUDIO_AI_KEY_OPENAI ?? "" : "",
   STUDIO_E2E_REAL_AI_MODEL: realGatewayTest ? process.env.STUDIO_E2E_REAL_AI_MODEL ?? "" : "",
 };

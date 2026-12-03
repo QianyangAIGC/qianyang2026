@@ -13,6 +13,8 @@
 
 列表只读取静态缩略图。详情的渲染模块、模型、转码器和 HDRI 均由访客主动开启后加载。移动端 DPR 最大 1.25，关闭抗锯齿，缓存工作进程各限一个。移动端超过 45 MiB 时显示封面及已配置的视频。WebGL 2 不可用、上下文丢失或模型解码失败时回退海报。减少动态偏好会取消初始自动播放和旋转。
 
+查看器支持 Draco、KTX2 和 Meshopt。Meshopt 解码器由 Three.js 包提供，与查看器一同按需加载。桌面端的产品模型使用接触阴影，线框、动画播放和部件显隐时停用阴影，以保持工程观察清晰。
+
 `npm run dev` 和 `npm run build` 从所锁定的 Three.js 复制 Draco 与 Basis 转码器。独立镜像或自定义部署产物需要保留构建生成的 `public/showroom/decoders` 和 `public/studio/studio-small-03-1k.hdr`。环境贴图为 Greg Zaal 的 Studio Small 03，1K Radiance HDR，CC0。 [Poly Haven 原始发布](https://polyhaven.com/a/studio_small_03)
 
 UE Pixel Streaming 作为独立扩展。验收素材出处见 [测试夹具说明](../tests/fixtures/showroom/README.md)。

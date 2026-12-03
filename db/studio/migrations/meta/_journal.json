@@ -85,6 +85,13 @@
       "when": 1796198610723,
       "tag": "0011_enterprise_advisor_and_site",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796281921980,
+      "tag": "0012_enterprise_provider_credentials",
+      "breakpoints": true
     }
   ]
 }

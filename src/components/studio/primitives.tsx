@@ -37,16 +37,16 @@ function Brand({ href, name = "AIGC Studio", logo }: { href: string; name?: stri
     : <span aria-hidden className={styles.brandMark} />}{name}</Link>;
 }
 
-export function Header({ links, home, action, name, logo, className }: {
-  links: readonly NavItem[]; home: string; action?: ReactNode; name?: string; logo?: string; className?: string;
+export function Header({ links = [], navigation, home, action, name, logo, className }: {
+  links?: readonly NavItem[]; navigation?: ReactNode; home: string; action?: ReactNode; name?: string; logo?: string; className?: string;
 }) {
   return (
     <header className={classes(styles.header, className)}>
       <Brand href={home} name={name} logo={logo} />
-      <nav aria-label="主导航" className={styles.nav}>{links.map(({ href, label, current, icon }, index) =>
+      {navigation ?? <nav aria-label="主导航" className={styles.nav}>{links.map(({ href, label, current, icon }, index) =>
         <Link key={`${href}-${index}`} aria-current={current ? "location" : undefined} href={href}>
           {icon && <StudioIcon name={icon} size={14} />}{label}
-        </Link>)}</nav>
+        </Link>)}</nav>}
       <div className={styles.headerAction}>{action}</div>
     </header>
   );

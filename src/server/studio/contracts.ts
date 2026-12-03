@@ -45,7 +45,7 @@ export type AIStreamEvent =
   | { type: "text"; text: string }
   | { type: "usage"; inputTokens: number; outputTokens: number };
 export interface ProviderAdapter {
-  testConnection(signal: AbortSignal): Promise<void>;
+  testConnection(signal: AbortSignal): Promise<string>;
   stream(input: { modelKey: string; systemPrompt: string; messages: readonly ChatTurn[]; signal: AbortSignal; userId?: string }): AsyncIterable<AIStreamEvent>;
   embed?(input: { modelKey: string; texts: readonly string[]; signal: AbortSignal }): Promise<number[][]>;
 }
@@ -57,7 +57,8 @@ export interface AIGateway {
   }>;
   readSession(actor: StudioActor, sessionId: string): Promise<{ id: string; expiresAt: Date; messages: ChatTurn[] }>;
   stopChat(actor: StudioActor, requestId: string): Promise<{ stopped: boolean }>;
-  testConnection(actor: StudioActor, config: unknown, signal: AbortSignal): Promise<{ proof: string }>;
+  testConnection(actor: StudioActor, config: unknown, signal: AbortSignal,
+    credentials?: { apiKey?: string; providerId?: string }): Promise<{ proof: string; reply: string }>;
 }
 
 export interface KnowledgeAdapter {

@@ -51,6 +51,7 @@
 
 | 方法 | 路径 | 约束 |
 | --- | --- | --- |
+| GET | `/api/v1/assistant` | 返回已公开发布的模式和当前登录会话是否具备管理员试答权限。响应不可缓存 |
 | POST | `/api/v1/assistant` | `message`、`profileKey`、可选 `sessionId`、`pagePath`、`regenerate`。返回 JSON 或 SSE |
 | DELETE | `/api/v1/assistant?requestId=<uuid>` | 停止当前访客所有的生成任务 |
 | POST | `/api/v1/leads` | 需要 `consent:true`、访客提交 UUID、企业、联系人、邮箱或电话、项目类型、需求和预算。日期和确认摘要可为空。返回受理 ID |
@@ -71,9 +72,9 @@
 | POST `/api/v1/lab/:slug/generate` | 公开体验专用简报 schema、固定 Origin、UTC 日次数上限。未配置返回 503 |
 | GET/POST `/api/v1/admin/models` 与 GET/PUT/PATCH `/api/v1/admin/models/:id` | 展品读取、新建、编辑、发布/隐藏。按 content 能力拆分。PUT/PATCH 使用 `version` |
 | GET `/api/v1/showroom/:slug/engineering` | `assets:manage`、已公开发布和单展品授权。返回私有工程文件，可 Range |
-| GET/POST `/api/v1/admin/api-providers` | `ai:configure`；配置只含密钥变量名。POST 使用 `{config, proof}` |
-| POST `/api/v1/admin/api-providers/connect` | 按配置向目标供应商发送连接测试。通过后生成用于当前账号和配置的 10 分钟凭证 |
-| PUT/PATCH `/api/v1/admin/api-providers/:id` | 使用 `{config, proof, version}` 更新配置，或 `{action, version}` 启用、停用、设为默认 |
+| GET/POST `/api/v1/admin/api-providers` | `ai:configure`。POST 使用 `{config, proof, apiKey?}`。GET 仅返回配置和密钥状态 |
+| POST `/api/v1/admin/api-providers/connect` | 使用 `{config, apiKey?, providerId?}` 测试。返回脱敏的简短回复及有效期 10 分钟的凭证。凭证绑定账号、配置、密钥和正在编辑的供应商 |
+| PUT/PATCH `/api/v1/admin/api-providers/:id` | 使用 `{config, proof, version, apiKey?}` 更新配置，或 `{action, version}` 启用、停用、设为默认 |
 | POST `/api/v1/ai/chat` | `ai:configure` 与后台同源；请求为 `{message, sessionId?}`。依默认供应商设置返回 JSON 或 SSE |
 | GET `/api/v1/ai/chat?sessionId=…` | 当前授权账号的有效网关会话，最近 20 条消息 |
 | DELETE `/api/v1/ai/chat?requestId=…` | 停止本账号的进行中任务，对共享数据库的应用实例生效 |
@@ -113,7 +114,7 @@
 - 内容创建需要 `content:write`。PATCH、发布和隐藏携带 `expectedVersion`。未发布内容支持管理端预览，公开端返回 404。软删除与审计同事务。
 - 区块写入使用 version 1 Zod 联合类型，媒体通过 `mediaAssetId` 传递。业务开放第三方嵌入前须实现受控白名单。区块 JSON 不接收组件代码。
 - 资产完成校验后可被选择。内部文件与商业工程包经独立鉴权的文件路由访问。发布内容只引用可公开读取的素材。
-- 知识文件索引和删除返回 202 与任务 ID，异步更新。AI 配置只读写提供方、模型和密钥别名，连接测试需专门权限、超时、目标域名约束与脱敏诊断。
+- 知识文件索引和删除返回 202 与任务 ID，异步更新。连接测试和配置保存都校验同源与管理权限。密钥通过写入请求提交，服务端使用 AES-256-GCM 加密。读取和审计仅报告密钥状态。
 - 导航、作品分类和服务分类通过 `iconId` 绑定图标。管理员写入需核验键存在于 Lucide 注册表。
 - 账号接口通过 Auth Service 绑定企业身份和角色，后台权限不从旧教学会话继承。
 

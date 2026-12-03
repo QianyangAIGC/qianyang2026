@@ -1,41 +1,15 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { adminJson, adminRequest } from "@/features/admin/http";
 import controls from "@/components/admin/workspace.module.css";
 import styles from "./workspace.module.css";
-import { assetAccept, getAssetFormat, type AssetRow, type UploadTicket } from "./contracts";
+import { assetAccept, getAssetFormat } from "./contracts";
+import { uploadAssetFile } from "./upload-client";
 import { knowledgeMaximumBytes } from "@/features/knowledge/contracts";
 
 type Item = { file: File; token: string; progress: number; state: "queued" | "uploading" | "done" | "error"; error?: string };
-const path = "/api/v1/admin/assets";
 const subscribeToReadiness = () => () => {};
 const browserReady = () => true;
 const serverReady = () => false;
-
-function sendPart(url: string, body: Blob, signal: AbortSignal, progress: (bytes: number) => void) {
-  return new Promise<void>((resolve, reject) => {
-    if (signal.aborted) { reject(new Error("上传已取消。")); return; }
-    const xhr = new XMLHttpRequest();
-    const abort = () => xhr.abort();
-    xhr.open("PUT", url);
-    xhr.timeout = 80_000;
-    xhr.setRequestHeader("Content-Type", "application/octet-stream");
-    xhr.upload.onprogress = (event) => progress(event.loaded);
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) resolve();
-      else {
-        let message = "分片上传失败，请重试。";
-        try { message = JSON.parse(xhr.responseText).error?.message ?? message; } catch { /* Generic upstream error. */ }
-        reject(new Error(message));
-      }
-    };
-    xhr.onerror = xhr.ontimeout = () => reject(new Error("网络中断，已提交的分片可继续使用。"));
-    xhr.onabort = () => reject(new Error("上传已取消。"));
-    xhr.onloadend = () => signal.removeEventListener("abort", abort);
-    signal.addEventListener("abort", abort, { once: true });
-    xhr.send(body);
-  });
-}
 
 export function AssetUploads({ onUploaded, documentsOnly = false }: { onUploaded: () => void; documentsOnly?: boolean }) {
   // Native file selection must wait until React can receive its change event.
@@ -69,24 +43,7 @@ export function AssetUploads({ onUploaded, documentsOnly = false }: { onUploaded
             throw new Error("请选择 16 MiB 以内的 PDF、DOCX、TXT 或 Markdown 文档。");
           }
           if (format.kind === "archive" && !authorized) throw new Error("请先确认已获工程附件授权。");
-          const ticket = await adminRequest<UploadTicket>(path, {
-            ...adminJson("POST", { fileName: item.file.name, size: item.file.size, uploadToken: item.token, authorizedArchive: authorized }),
-            signal: controller.signal,
-          });
-          if (!ticket.ready) {
-            let acknowledged = 0;
-            for (let start = 0, number = 1; start < item.file.size; start += ticket.partBytes, number++) {
-              const chunk = item.file.slice(start, start + ticket.partBytes);
-              if (!ticket.uploadedParts.includes(number)) {
-                await sendPart(`${path}/${ticket.id}/parts/${number}`, chunk, controller.signal, (bytes) => {
-                  update(item.token, { progress: Math.min(99, Math.floor((acknowledged + bytes) / item.file.size * 100)) });
-                });
-              }
-              acknowledged += chunk.size;
-              update(item.token, { progress: Math.min(99, Math.floor(acknowledged / item.file.size * 100)) });
-            }
-            await adminRequest<AssetRow>(`${path}/${ticket.id}/complete`, { method: "POST", signal: controller.signal });
-          }
+          await uploadAssetFile(item.file, item.token, controller.signal, (progress) => update(item.token, { progress }), authorized);
           update(item.token, { state: "done", progress: 100 });
           success = true;
         } catch (error) {

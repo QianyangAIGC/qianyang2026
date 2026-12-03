@@ -98,6 +98,7 @@ export const aiProviders = studio.table("ai_providers", {
   driver: text("driver").notNull(),
   baseUrl: text("base_url"),
   secretRef: text("secret_ref").notNull(),
+  encryptedApiKey: text("encrypted_api_key"),
   enabled: boolean("enabled").default(false).notNull(),
   gatewayConfig: jsonb("gateway_config").$type<import("@/features/ai-gateway/contracts").ProviderConfig>(),
   gatewayVersion: integer("gateway_version").default(1).notNull(),

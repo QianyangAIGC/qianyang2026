@@ -1,3 +1,11 @@
+.connect { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
+.connect label { flex: 0 1 20rem; min-width: 0; }
+.connect select { width: 100%; min-height: 44px; }
+.quickTest { max-width: 812px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; }
+.providerForm { display: grid; gap: 12px; }
+.advanced > summary { width: fit-content; padding-block: 8px; cursor: pointer; color: var(--subtle-text); }
+.advanced > fieldset + fieldset { margin-top: 12px; }
+.probeReply { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .fields { display: grid; align-items: start; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
 .fields input[type="checkbox"] { accent-color: var(--foreground); }
 .chat { display: grid; gap: 16px; margin-top: 32px; border-top: 1px solid var(--border); padding-block: 24px; max-width: 812px; }

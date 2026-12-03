@@ -2,10 +2,10 @@ import { connection } from "next/server";
 import { StudioIcon } from "@/components/studio/primitives";
 import { BrandFrame } from "@/features/brand/public-shell";
 import styles from "@/features/brand/brand.module.css";
-import { readWebsite } from "@/server/studio/brand-public";
+import { brandMetadata, readWebsite } from "@/server/studio/brand-public";
 import { ContactForm } from "@/features/leads/contact-form";
 
-export const metadata = { title: "商务合作 · AIGC Studio" };
+export const generateMetadata = () => brandMetadata("商务合作");
 
 export default async function ContactPage() {
   await connection();

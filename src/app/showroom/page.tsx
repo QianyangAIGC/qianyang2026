@@ -6,10 +6,10 @@ import { BrandFrame } from "@/features/brand/public-shell";
 import brand from "@/features/brand/brand.module.css";
 import { modelCategories, modelCategory } from "@/features/showroom/contracts";
 import styles from "@/features/showroom/showroom.module.css";
-import { readWebsite } from "@/server/studio/brand-public";
+import { brandMetadata, readWebsite } from "@/server/studio/brand-public";
 import { listShowroom } from "@/server/studio/showroom";
 
-export const metadata = { title: "3D 展厅 · AIGC Studio" };
+export const generateMetadata = () => brandMetadata("3D 展厅");
 
 export default async function ShowroomPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   await connection();

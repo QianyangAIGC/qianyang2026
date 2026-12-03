@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { expectedVersion } from "@/features/admin/contracts";
+import { providerApiKey } from "@/features/ai-gateway/contracts";
 import { studioAuthService } from "@/server/studio/admin/auth";
 import { adminFailure, adminOk, readAdminJson } from "@/server/studio/admin/http";
 import { changeProvider, saveProvider } from "@/server/studio/ai/providers";
@@ -10,9 +11,10 @@ export async function PUT(request: Request, context: Context) {
   try {
     const actor = await studioAuthService.requireCapability(request, "ai:configure");
     const id = z.uuid().parse((await context.params).id);
-    const { config, proof, version } = z.strictObject({ config: z.unknown(), proof: z.string().max(100), version: expectedVersion })
+    const { config, proof, version, apiKey } = z.strictObject({ config: z.unknown(), proof: z.string().max(100),
+      version: expectedVersion, apiKey: providerApiKey.optional() })
       .parse(await readAdminJson(request));
-    return adminOk(await saveProvider(actor, config, proof, { id, version }));
+    return adminOk(await saveProvider(actor, config, proof, { id, version }, apiKey));
   } catch (error) { return adminFailure(error); }
 }
 

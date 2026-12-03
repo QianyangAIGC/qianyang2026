@@ -34,7 +34,17 @@ test("brand layout, navigation, published company data and real showreel playbac
   }
   await page.setViewportSize({ width: 1440, height: 960 });
   const nav = page.getByRole("navigation", { name: "主导航" });
-  await expect(nav.getByRole("link", { name: "AI 顾问" })).toHaveAttribute("href", "/assistant");
+  await expect(nav.getByRole("link", { name: "AI 顾问" })).toHaveCount(0);
+  await page.getByRole("button", { name: "打开AI 顾问" }).click();
+  const advisor = page.getByRole("dialog", { name: "AI 顾问" });
+  await expect(advisor.getByRole("link", { name: "打开完整问答" })).toHaveAttribute("href", "/assistant");
+  const question = advisor.getByRole("textbox", { name: "您的问题" });
+  await expect(question).toBeEnabled();
+  await question.fill("请介绍企业服务。");
+  await advisor.getByRole("button", { name: "收起 AI 助手" }).click();
+  await page.getByRole("button", { name: "打开AI 顾问" }).click();
+  await expect(question).toHaveValue("请介绍企业服务。");
+  await advisor.getByRole("button", { name: "收起 AI 助手" }).click();
   for (const href of ["/projects", "/services", "/technology", "/lab", "/showroom", "/about", "/contact"]) {
     expect((await request.get(href)).status()).toBe(200);
   }
@@ -77,10 +87,31 @@ test("brand layout, navigation, published company data and real showreel playbac
   await page.getByRole("button", { name: "添加团队成员" }).click();
   await page.getByLabel("姓名", { exact: true }).fill("内部验收成员");
   await page.getByLabel("职位", { exact: true }).fill("测试岗位");
+  await page.getByRole("button", { name: "添加团队成员" }).click();
+  const publishedMember = page.getByRole("group", { name: "团队成员 2" });
+  await publishedMember.getByLabel("姓名", { exact: true }).fill("公开验收成员");
+  await publishedMember.getByLabel("职位", { exact: true }).fill("数字艺术设计");
+  await publishedMember.getByLabel("个人简介").fill("用于验证官网公开团队卡片。");
+  await publishedMember.getByLabel("对外展示团队成员").check();
+  await publishedMember.getByText("上传素材图片", { exact: true }).click();
+  await publishedMember.getByLabel("上传图片文件（成员头像）").setInputFiles({
+    name: `portrait-${suffix}.webp`, mimeType: "image/webp", buffer: readFileSync("public/studio/travertine-motion.webp"),
+  });
+  const applyImage = publishedMember.getByRole("button", { name: "上传并选用" });
+  await expect(applyImage).toBeDisabled();
+  await publishedMember.getByLabel("我确认此图片可公开访问").check();
+  await applyImage.click();
+  await expect(publishedMember.getByText("图片已上传并选用。请保存当前表单。")).toBeVisible();
+  const portraitId = await publishedMember.getByLabel("选择成员头像", { exact: true }).inputValue();
+  expect(portraitId).toMatch(/^[0-9a-f-]{36}$/i);
   await page.getByRole("button", { name: "保存设置" }).click();
   await expect(page.getByRole("status").filter({ hasText: "企业资料已保存" })).toBeVisible();
 
-  await page.getByRole("link", { name: "网站设置", exact: true }).click();
+  await expect(page.locator("aside strong")).toHaveText("AIGC Studio 验收企业");
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "AIGC Studio 验收企业", exact: true })).toHaveCount(2);
+  await page.goto("/admin/settings");
+  await page.getByLabel("企业品牌名称").fill("验收品牌别名");
   await page.getByLabel("公开商务邮箱").fill("studio@example.test");
   await page.getByLabel("选择首页主视觉").selectOption({ label: `${modelName} · 公开` });
   await page.getByLabel("选择宣传片视频").selectOption({ label: `${filmName} · 公开` });
@@ -91,6 +122,7 @@ test("brand layout, navigation, published company data and real showreel playbac
   await expect(page.getByRole("status").filter({ hasText: "网站设置已发布" })).toBeVisible();
 
   await page.goto("/");
+  await expect(page.getByRole("link", { name: "验收品牌别名", exact: true })).toHaveCount(2);
   await expect(nav.getByRole("link", { name: "作品片单" })).toHaveAttribute("href", "/projects");
   await expect(page.getByText("数字场景预演", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "加载 / 重试 主视觉模型" }).click();
@@ -105,6 +137,17 @@ test("brand layout, navigation, published company data and real showreel playbac
   await nav.getByRole("link", { name: "企业介绍" }).click();
   await expect(page.getByRole("heading", { name: "AIGC Studio 验收企业", exact: true })).toBeVisible();
   await expect(page.getByText("内部验收成员", { exact: true })).toHaveCount(0);
+  const team = page.getByRole("region", { name: "团队成员" });
+  const memberCard = team.locator(".spotlight-card").filter({ hasText: "公开验收成员" });
+  await expect(memberCard.getByRole("heading", { name: "公开验收成员" })).toBeVisible();
+  await expect(memberCard.getByText("数字艺术设计")).toBeVisible();
+  await expect(memberCard.locator("img")).toHaveAttribute("src", `/api/v1/assets/${portraitId}`);
+  expect((await request.get(`/api/v1/assets/${portraitId}`)).status()).toBe(200);
+  await expect(memberCard.getByRole("link", { name: "联系团队" })).toHaveAttribute("href", "/contact");
+  await memberCard.hover();
+  await expect.poll(() => memberCard.locator(".spotlight-card__light").evaluate((element) =>
+    Number(getComputedStyle(element).opacity))).toBeGreaterThan(0.07);
+  await team.screenshot({ path: "artifacts/studio-brand/team-spotlight.png" });
   await page.screenshot({ path: "artifacts/studio-brand/about.png", fullPage: true });
   await nav.getByRole("link", { name: "商务咨询" }).click();
   await expect(page.getByRole("main").getByRole("link", { name: "studio@example.test" })).toHaveAttribute("href", "mailto:studio@example.test");

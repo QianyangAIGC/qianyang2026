@@ -1,3 +1,4 @@
+import { brandMetadata } from "@/server/studio/brand-public";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -7,7 +8,7 @@ import { publicProjectQuery } from "@/features/studio-content/public-contract";
 import styles from "@/features/studio-content/projects.module.css";
 import { readPublicProjects } from "@/server/studio/public-projects";
 
-export const metadata = { title: "商业作品 · AIGC Studio" };
+export const generateMetadata = () => brandMetadata("商业作品");
 
 export default async function Projects({ searchParams }: PageProps<"/projects">) {
   await connection();

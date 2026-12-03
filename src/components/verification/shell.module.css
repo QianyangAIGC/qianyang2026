@@ -1,4 +1,4 @@
-.shell { min-height:100vh; padding:28px clamp(20px,5vw,72px); background:#f7f3ef; color:#1a1a1a; font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif; }
+.shell { min-height:100vh; padding:28px clamp(20px,5vw,72px); background:var(--page-background); color:#1a1a1a; font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif; }
 .nav { display:flex; justify-content:space-between; gap:20px; align-items:center; padding-bottom:24px; border-bottom:1px solid #d8d0c5; }
 .nav strong { font-size:21px; letter-spacing:-.04em; }.nav span,.footer { color:#66615b; font-size:13px; }
 .intro { max-width:1000px; padding:80px 0 68px; }.intro h1 { margin:20px 0 28px; font-size:clamp(44px,7vw,96px); line-height:1.15; letter-spacing:-.055em; font-weight:650; }

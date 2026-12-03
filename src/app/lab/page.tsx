@@ -5,11 +5,11 @@ import brand from "@/features/brand/brand.module.css";
 import styles from "@/features/capabilities/capabilities.module.css";
 import { ComparisonDemo, ExposureDemo, LiveConcept, WorkflowDemo } from "@/features/capabilities/lab-widgets";
 import { GlbVerification } from "@/features/verification/glb";
-import { readWebsite } from "@/server/studio/brand-public";
+import { brandMetadata, readWebsite } from "@/server/studio/brand-public";
 import { publicDemos } from "@/server/studio/capabilities";
 import { isLiveLabConfigured } from "@/server/studio/lab-ai";
 
-export const metadata = { title: "Experience Lab · AIGC Studio" };
+export const generateMetadata = () => brandMetadata("Experience Lab");
 type Demo = Awaited<ReturnType<typeof publicDemos>>[number];
 
 function Experience({ item, configured }: { item: Demo; configured: boolean }) {

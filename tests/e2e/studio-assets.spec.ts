@@ -137,6 +137,7 @@ test("uploads real media, retries, reloads, shares explicitly and protects refer
   await page.getByRole("button", { name: "新建作品" }).click();
   await dialog.getByLabel("作品名称").fill("素材引用验收");
   await dialog.getByLabel("链接标识").fill(`asset-linked-${suffix}`);
+  await dialog.getByText("筛选已有素材", { exact: true }).click();
   await dialog.getByLabel("搜索素材").fill(`年度展厅样图 ${suffix}`);
   await dialog.getByRole("button", { name: "查找素材" }).click();
   await dialog.getByLabel("选择封面素材").selectOption({ label: `年度展厅样图 ${suffix} · 公开` });

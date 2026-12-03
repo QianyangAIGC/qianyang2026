@@ -35,7 +35,7 @@ export default async function ShowroomDetail({ params }: { params: Promise<{ slu
       <OutlineButton href={`/assistant?from=${encodeURIComponent(`/showroom/${model.slug}`)}`}>向企业顾问咨询此作品 ↗</OutlineButton>
     </header>
     <ShowroomViewer source={model.source ? { url: file(model.source.id), bytes: model.source.bytes } : null}
-      poster={poster} settings={model.viewer} />
+      poster={poster} settings={model.viewer} product={model.category === "product"} />
     <div className={styles.detail}>
       <div>
         {model.videoId && <section><h2>视频演示</h2><video controls playsInline preload="none"

@@ -4,6 +4,7 @@ import { Dialog } from "@/components/studio/controls";
 import { adminRequest } from "@/features/admin/http";
 import type { MediaOption, ProjectQuery } from "@/features/admin/contracts";
 import type { AssetKind } from "@/features/assets/contracts";
+import { MediaImageUpload } from "@/features/assets/image-upload";
 import styles from "./workspace.module.css";
 
 type Column<T> = { key: string; label: string; cell: (row: T) => ReactNode };
@@ -84,6 +85,8 @@ export function MediaSelector({ initialId, kind = "image", fieldName = "cover", 
   const [text, setText] = useState("");
   const [search, setSearch] = useState({ q: "", attempt: 0 });
   const [result, setResult] = useState<{ items?: MediaOption[]; error?: string }>({});
+  const [uploaded, setUploaded] = useState<MediaOption>();
+  const supportsImageUpload = scope !== "knowledge" && (kind === "image" || kind === "hero");
   useEffect(() => {
     const controller = new AbortController();
     const params = new URLSearchParams({ q: search.q, kind });
@@ -98,20 +101,33 @@ export function MediaSelector({ initialId, kind = "image", fieldName = "cover", 
     setResult({});
     setSearch({ q: text.trim(), attempt: search.attempt + 1 });
   }
-  return <fieldset className={styles.field}>
-    <legend>{label}</legend>
-    <div className={styles.actions}>
+  const searchControl = <div className={styles.actions}>
       <input type="search" className={styles.input} value={text} maxLength={100} placeholder="按文件名查找" aria-label="搜索素材"
         onChange={(event) => setText(event.currentTarget.value)}
         onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applySearch(); } }} />
       <button type="button" className={styles.button} onClick={applySearch}>查找素材</button>
-    </div>
+    </div>;
+  return <fieldset className={styles.field}>
+    <legend>{label}</legend>
+    {supportsImageUpload && <MediaImageUpload label={label} visibility={scope === "site" ? "public" : visibility}
+      onUploaded={(asset) => {
+        setUploaded({ id: asset.id, fileName: asset.name, visibility: asset.visibility });
+        setSelection(asset.id);
+        setText("");
+        setSearch((current) => ({ q: "", attempt: current.attempt + 1 }));
+        onSelect?.(asset.id);
+      }} />}
+    {supportsImageUpload ? <details className={styles.mediaSearch}>
+      <summary>筛选已有素材</summary>
+      {searchControl}
+    </details> : searchControl}
     <select className={styles.select} name={fieldName} aria-label={`选择${label}`} value={selection} onChange={(event) => {
       setSelection(event.currentTarget.value);
       onSelect?.(event.currentTarget.value || null);
     }}>
       <option value="">{fieldName === "cover" ? "无封面" : "不选择素材"}</option>
-      {selection && !result.items?.some((option) => option.id === selection) && <option value={selection}>保留所选素材</option>}
+      {selection && !result.items?.some((option) => option.id === selection) &&
+        <option value={selection}>{uploaded?.id === selection ? uploaded.fileName : "保留所选素材"}</option>}
       {result.items?.map((option) => <option key={option.id} value={option.id}>{option.fileName} · {option.visibility === "public" ? "公开" : "私有"}</option>)}
     </select>
     <p className={styles.subtle} role={result.error ? "alert" : "status"}>{result.error

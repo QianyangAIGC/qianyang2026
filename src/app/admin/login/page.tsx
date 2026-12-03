@@ -1,3 +1,4 @@
+import { readBrandName } from "@/server/studio/brand-public";
 import Image from "next/image";
 import { AppError } from "@/server/errors";
 import { redirect } from "next/navigation";
@@ -15,7 +16,7 @@ export default async function LoginPage() {
   if (session) redirect("/admin");
   return <main className={`studio-theme ${styles.theme} ${styles.loginFrame}`}>
     <div className={styles.login}>
-      <div className={styles.brand}><span className={styles.brandMark} aria-hidden="true" /><strong>AIGC Studio</strong></div>
+      <div className={styles.brand}><span className={styles.brandMark} aria-hidden="true" /><strong>{await readBrandName()}</strong></div>
       <h1>企业后台登录</h1><p className={styles.subtle}>使用企业管理员账号访问内容工作区。</p>
       <AdminLoginForm />
     </div>

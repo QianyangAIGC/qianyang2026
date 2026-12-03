@@ -5,8 +5,9 @@ import { ConfirmDialog, DataTable, FormDialog, StatusIndicator } from "@/compone
 import ui from "@/components/admin/workspace.module.css";
 import { FormField } from "@/components/studio/controls";
 import { adminJson, adminRequest } from "@/features/admin/http";
-import { protocols, providerInput, type Driver, type GatewayReply, type ProviderConfig, type ProviderRecord } from "./contracts";
+import { protocols, providerApiKey, providerInput, type Driver, type GatewayReply, type ProviderConfig, type ProviderRecord } from "./contracts";
 import type { KnowledgeCitation } from "@/features/knowledge/contracts";
+import { chatPresets, type ChatPreset } from "./presets";
 import styles from "./workspace.module.css";
 
 const providers = "/api/v1/admin/api-providers";
@@ -22,12 +23,15 @@ const defaults = {
 
 export function AIProviderWorkspace({ initial }: { initial: ProviderRecord[] }) {
   const [records, setRecords] = useState(initial);
+  const [template, setTemplate] = useState("api.deepseek.com");
+  const [quickRevision, setQuickRevision] = useState(0);
   const [edit, setEdit] = useState<ProviderRecord | "new" | null>(null);
   const [change, setChange] = useState<{ row: ProviderRecord; action: Action }>();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const selected = records.find((row) => row.isDefault);
+  const preset = chatPresets.find((item) => item.host === template);
 
   async function refresh(message = "") {
     try { setRecords(await adminRequest<ProviderRecord[]>(providers)); setNotice(message); }
@@ -46,15 +50,28 @@ export function AIProviderWorkspace({ initial }: { initial: ProviderRecord[] }) 
     finally { setBusy(false); }
   }
   return <>
-    <div className={ui.actions}>
-      <button type="button" className={ui.button} data-kind="primary" onClick={() => setEdit("new")}>新增供应商</button>
-    </div>
+    <section className={styles.quickTest} aria-label="快速连接测试">
+      <div className={styles.connect}>
+        <label className={ui.field}>供应商预设
+          <select className={ui.select} value={template} onChange={(event) => setTemplate(event.target.value)}>
+            {chatPresets.map((item) => <option key={item.host} value={item.host}>{item.name}</option>)}
+            <option value="">自定义接口 / Coze</option>
+          </select>
+        </label>
+        {!preset && <button type="button" className={ui.button} data-kind="primary" onClick={() => setEdit("new")}>新增供应商</button>}
+      </div>
+      {preset && <ProviderEditor key={`${preset.host}-${quickRevision}`} preset={preset} quick onSaved={async () => {
+        setQuickRevision((version) => version + 1);
+        await refresh("供应商配置已保存。");
+      }} />}
+    </section>
     {notice && <p role="status" className={ui.feedback}>{notice}</p>}
     {error && !change && <p role="alert" className={ui.feedback} data-error="true">{error}</p>}
     {records.length ? <DataTable label="AI 供应商" rows={records} columns={[
       { key: "name", label: "名称及协议", cell: (row) => <><strong>{row.config.title}</strong><small>{protocols[row.config.driver]}</small></> },
       { key: "model", label: "默认路由及密钥", cell: (row) => <>{row.config.modelKey}{row.isDefault && <small>当前默认</small>}
-        <small>{row.keyConfigured ? "服务端 API Key 已配置" : "缺少服务端 API Key"}</small></> },
+        <small>{row.keyConfigured ? row.keyStored ? "API Key 已加密保存" : "服务端 API Key 已配置" :
+          row.keyStored ? "已保存的 API Key 暂不可用" : "缺少服务端 API Key"}</small></> },
       { key: "state", label: "状态", cell: (row) => <StatusIndicator state={row.enabled ? "published" : "hidden"}>{row.enabled ? "已启用" : "已停用"}</StatusIndicator> },
       { key: "usage", label: "每日用量（UTC）", cell: (row) => <>{row.today} / {row.config.dailyLimit}
         <small>完成 {row.success} · 未完成 {row.failed} · 已上报 Token {row.measuredTokens.toLocaleString()}</small></> },
@@ -63,8 +80,9 @@ export function AIProviderWorkspace({ initial }: { initial: ProviderRecord[] }) 
         {([row.enabled ? "disable" : "enable", ...(row.enabled && !row.isDefault ? ["default"] : [])] as Action[]).map((action) =>
           <button key={action} type="button" className={ui.button} onClick={() => { setError(""); setChange({ row, action }); }}>{actions[action]}</button>)}
       </div> },
-    ]} /> : <p className={ui.feedback}>尚未配置 AI 供应商。请先配置服务端密钥，再进行连接测试。</p>}
-    {edit && <ProviderEditor key={edit === "new" ? "new" : edit.id} row={edit === "new" ? undefined : edit}
+    ]} /> : <p className={ui.feedback}>暂无已保存的供应商。</p>}
+    {edit && <ProviderEditor key={typeof edit === "string" ? edit : edit.id} row={typeof edit === "string" ? undefined : edit} preset={chatPresets.find((item) => edit !== "new" &&
+        edit.config.driver === "openai_compatible" && new URL(edit.config.baseUrl).hostname === item.host && edit.config.endpoint === item.endpoint)}
       close={() => setEdit(null)} onSaved={async () => { setEdit(null); await refresh("供应商配置已保存。"); }} />}
     {change && <ConfirmDialog title={actions[change.action]} description={`更新「${change.row.config.title}」的网关状态。`}
       busy={busy} error={error} onClose={() => setChange(undefined)} onConfirm={() => void update()} />}
@@ -72,13 +90,28 @@ export function AIProviderWorkspace({ initial }: { initial: ProviderRecord[] }) 
   </>;
 }
 
-function ProviderEditor({ row, close, onSaved }: { row?: ProviderRecord; close: () => void; onSaved: () => Promise<void> }) {
+function ModelSelector({ preset, saved }: { preset: ChatPreset; saved?: string }) {
+  const [choice, setChoice] = useState(saved && !preset.models.includes(saved) ? "" : saved ?? preset.models[0]);
+  return <>
+    <label className={ui.field}>模型
+      <select className={ui.select} value={choice} name={choice ? "modelKey" : undefined} onChange={(event) => setChoice(event.target.value)}>
+        {preset.models.map((model) => <option key={model}>{model}</option>)}
+        <option value="">自定义 Model ID</option>
+      </select>
+    </label>
+    {!choice && <FormField name="modelKey" label="Model ID" required defaultValue={saved && !preset.models.includes(saved) ? saved : ""} />}
+  </>;
+}
+
+function ProviderEditor({ row, preset, quick = false, close, onSaved }: { row?: ProviderRecord; preset?: ChatPreset; quick?: boolean;
+  close?: () => void; onSaved: () => Promise<void> }) {
   const [driver, setDriver] = useState<Driver>(row?.config.driver ?? "openai_compatible");
-  const [verified, setVerified] = useState<{ config: ProviderConfig; proof: string }>();
+  const [verified, setVerified] = useState<{ config: ProviderConfig; proof: string; reply: string }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const config = row?.config;
-  const [origin, endpoint, secret] = defaults[driver];
+  const activePreset = driver === "openai_compatible" ? preset : undefined;
+  const [origin, endpoint, secret] = activePreset ? [`https://${activePreset.host}`, activePreset.endpoint, activePreset.secretRef] : defaults[driver];
   const same = config?.driver === driver ? config : undefined;
   const coze = driver === "coze_bot" || driver === "coze_workflow";
 
@@ -86,6 +119,11 @@ function ProviderEditor({ row, close, onSaved }: { row?: ProviderRecord; close: 
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const value = (name: string) => String(fields.get(name) ?? "").trim();
+    const apiKey = value("apiKey") || undefined;
+    if (apiKey && !providerApiKey.safeParse(apiKey).success) {
+      setError("API Key 格式有误，请检查是否完整且含空格。");
+      return;
+    }
     const numeric = (name: string) => value(name) === "" ? NaN : Number(value(name));
     const next = providerInput.safeParse({
       driver, title: value("title"), baseUrl: value("baseUrl"), endpoint: value("endpoint"), secretRef: value("secretRef"),
@@ -96,38 +134,41 @@ function ProviderEditor({ row, close, onSaved }: { row?: ProviderRecord; close: 
       dailyLimit: numeric("dailyLimit"), concurrency: numeric("concurrency"),
     });
     if (!next.success) { setError(`请检查接口字段格式（${next.error.issues[0].path.join(".")}）。`); return; }
+    const saving = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "save";
+    if (!saving) setVerified(undefined);
     setBusy(true);
     setError("");
     try {
-      const native = event.nativeEvent as SubmitEvent;
-      if ((native.submitter as HTMLButtonElement | null)?.value === "save") {
+      if (saving) {
         if (JSON.stringify(next.data) !== JSON.stringify(verified?.config)) throw new Error("请重新测试当前配置。");
         await adminRequest(row ? `${providers}/${row.id}` : providers, adminJson(row ? "PUT" : "POST", {
-          config: next.data, proof: verified?.proof, ...(row && { version: row.version }),
+          config: next.data, proof: verified?.proof, apiKey, ...(row && { version: row.version }),
         }));
         await onSaved();
       } else {
-        const result = await adminRequest<{ proof: string }>(`${providers}/connect`, adminJson("POST", next.data));
-        setVerified({ config: next.data, proof: result.proof });
+        const result = await adminRequest<{ proof: string; reply: string }>(`${providers}/connect`, adminJson("POST", {
+          config: next.data, providerId: row?.id, apiKey,
+        }));
+        setVerified({ config: next.data, ...result });
       }
     } catch (failure) {
-      setVerified(undefined);
+      if (!saving) setVerified(undefined);
       setError(failure instanceof Error ? failure.message : "请求失败。");
     } finally { setBusy(false); }
   }
 
-  return <FormDialog title={row ? "编辑 AI 供应商" : "新增 AI 供应商"} description="API Key 由服务端环境变量提供。连接测试会向供应商发送一次短问答。" wide busy={busy} onClose={close}>
-    <form onChange={() => { setVerified(undefined); setError(""); }} onSubmit={(event) => void submit(event)}>
+  const advanced = <>
       <fieldset className={styles.fields} disabled={busy}>
-        <FormField name="title" label="服务商名称" required defaultValue={config?.title} />
-        <label className={ui.field}>接口协议<select aria-label="接口协议" className={ui.select} value={driver} onChange={(event) => setDriver(event.target.value as Driver)}>
-          {Object.entries(protocols).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+        <FormField name="title" label="服务商名称" required defaultValue={config?.title ?? preset?.name} />
+        {!quick && <label className={ui.field}>接口协议<select aria-label="接口协议" className={ui.select} value={driver} onChange={(event) => setDriver(event.target.value as Driver)}>
+          {Object.entries(protocols).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
       </fieldset>
       <fieldset key={driver} className={styles.fields} disabled={busy}>
-        <FormField name="baseUrl" label="Base URL" type="url" required defaultValue={same?.baseUrl ?? origin} />
+        <FormField name="baseUrl" label="Base URL" type="url" required defaultValue={same?.baseUrl ?? origin}
+          help="填写 HTTPS 域名。接口路径在下方单独填写。" />
         <FormField name="endpoint" label="API Endpoint" required readOnly={coze} defaultValue={same?.endpoint ?? endpoint} />
-        <FormField name="secretRef" label="API Key 环境变量名" required defaultValue={same?.secretRef ?? secret} help="只填写 STUDIO_AI_KEY_* 变量名。" autoComplete="off" />
-        <FormField name="modelKey" label={coze ? "网关模型标识" : "Model ID"} required defaultValue={same?.modelKey} />
+        <FormField name="secretRef" label="API Key 环境变量名" required defaultValue={same?.secretRef ?? secret}
+          help="预设已填。接入自定义域名时，使用服务端绑定过的 STUDIO_AI_KEY_* 名称。" autoComplete="off" />
         {driver === "coze_bot" && <FormField name="botId" label="Bot ID" required defaultValue={same?.botId} />}
         {driver === "coze_workflow" && <FormField name="workflowId" label="Workflow ID" required defaultValue={same?.workflowId} />}
         {driver === "openai_compatible" && <FormField name="temperature" label="Temperature" type="number" min={0} max={2} step="0.1" defaultValue={same?.temperature ?? 1} required />}
@@ -141,15 +182,35 @@ function ProviderEditor({ row, close, onSaved }: { row?: ProviderRecord; close: 
         <FormField name="concurrency" label="并发限制" type="number" min={1} max={20} defaultValue={same?.concurrency ?? 2} required />
         <label><input type="checkbox" name="streaming" defaultChecked={same?.streaming ?? true} /> Streaming</label>
       </fieldset>
+  </>;
+
+  const form = <form className={styles.providerForm} noValidate={quick} onChange={() => { setVerified(undefined); setError(""); }}
+    onSubmit={(event) => void submit(event)}>
+      <fieldset className={styles.fields} disabled={busy}>
+        <FormField name="apiKey" label="API Key" type="password" autoComplete="new-password" maxLength={512}
+          placeholder={row?.keyStored ? "已保存，留空保留现有密钥" : "粘贴供应商 API Key"} />
+        <div key={driver}>
+          {activePreset ? <ModelSelector preset={activePreset} saved={same?.modelKey} />
+            : <FormField name="modelKey" label={coze ? "网关模型标识" : "Model ID"} required defaultValue={same?.modelKey} />}
+        </div>
+      </fieldset>
+      {quick ? <details className={styles.advanced}>
+        <summary>高级设置</summary>
+        {advanced}
+      </details> : advanced}
       {error && <p role="alert" className={ui.feedback} data-error="true">{error}</p>}
-      {verified && <p role="status" className={ui.feedback}>供应商连接测试通过，已确认返回有效回答。</p>}
+      {verified && <p role="status" className={ui.feedback}>连接测试通过。{verified.reply && <>供应商回复<span className={styles.probeReply}>{verified.reply}</span></>}</p>}
       <div className={ui.actions}>
-        <button type="button" className={ui.button} onClick={close} disabled={busy}>取消</button>
-        <button type="submit" value="test" className={ui.button} disabled={busy}>{busy ? "处理中…" : "执行连接测试"}</button>
-        <button type="submit" value="save" className={ui.button} data-kind="primary" disabled={busy || !verified}>保存配置</button>
+        <button type="submit" value="test" className={ui.button} data-kind="primary" disabled={busy}>{busy ? "处理中…" : "执行连接测试"}</button>
+        <button type="submit" value="save" className={ui.button} disabled={busy || !verified}>保存配置</button>
+        {close && <button type="button" className={ui.button} onClick={close} disabled={busy}>取消</button>}
       </div>
-    </form>
-  </FormDialog>;
+    </form>;
+
+  return close ? <FormDialog title={row ? "编辑 AI 供应商" : "新增 AI 供应商"}
+    description="输入 API Key 即可测试连接。测试通过后可保存配置。" wide busy={busy} onClose={close}>
+    {form}
+  </FormDialog> : form;
 }
 
 function GatewayConsole({ selected, onUsage }: { selected?: ProviderRecord; onUsage: () => void }) {

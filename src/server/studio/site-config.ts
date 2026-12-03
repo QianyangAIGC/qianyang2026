@@ -5,7 +5,7 @@ import type { StudioDatabase } from "@/db/studio/client";
 import { companyProfiles, icons, mediaAssets, navigationItems, siteSettings } from "@/db/studio/schema";
 import { resolveStudioIconName } from "@/lib/studio-icon-keys";
 import type { SiteConfigService } from "./contracts";
-import { navigationHref, presentationInput, showreelMode, socialLinksSchema } from "@/features/brand/contracts";
+import { followsCompanyName, navigationHref, presentationInput, showreelMode, socialLinksSchema } from "@/features/brand/contracts";
 import { normalizeEmbedUrl } from "@/features/assets/embed";
 
 export function createSiteConfigService(db: StudioDatabase): SiteConfigService {
@@ -14,7 +14,7 @@ export function createSiteConfigService(db: StudioDatabase): SiteConfigService {
       return db.transaction(async (tx) => {
         const settings = preview ?? (await tx.select().from(siteSettings).where(eq(siteSettings.key, "primary")))[0];
         if (!settings) return null;
-        const [company] = settings.logoAssetId ? [] : await tx.select({ logoAssetId: companyProfiles.logoAssetId })
+        const [company] = await tx.select({ name: companyProfiles.name, logoAssetId: companyProfiles.logoAssetId })
           .from(companyProfiles).where(eq(companyProfiles.key, "primary"));
         const logoId = settings.logoAssetId ?? company?.logoAssetId ?? null;
         const liveNavigation = preview ? [] : await tx.select({
@@ -44,7 +44,8 @@ export function createSiteConfigService(db: StudioDatabase): SiteConfigService {
         const social = socialLinksSchema.safeParse(settings.socialLinks);
 
         return {
-          siteTitle: settings.siteTitle, defaultDescription: settings.defaultDescription,
+          siteTitle: followsCompanyName(settings.siteTitle, presentation.brandNameMode) ? company?.name || settings.siteTitle : settings.siteTitle,
+          defaultDescription: settings.defaultDescription,
           logoAssetId: publicImage(logoId),
           ogAssetId: publicImage(settings.ogAssetId),
           faviconAssetId: publicImage(settings.faviconAssetId),

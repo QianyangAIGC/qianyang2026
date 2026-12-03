@@ -22,8 +22,34 @@ test("checks the gateway's independent authorization and configuration failure",
   const missing = await page.request.post(chat, { headers, data: { message: "missing default" } });
   expect(missing.status()).toBe(503);
   expect((await missing.json()).error.code).toBe("AI_NOT_CONFIGURED");
-  await page.getByRole("button", { name: "新增供应商" }).click();
   const form = page.getByRole("dialog");
+  const quick = page.getByRole("region", { name: "快速连接测试" });
+  const template = page.getByLabel("供应商预设");
+  for (const [host, key, model] of [
+    ["generativelanguage.googleapis.com", "GEMINI", "gemini-4-hydrogen"],
+    ["dashscope.aliyuncs.com", "QWEN", "qwen-plus"],
+    ["api.mistral.ai", "MISTRAL", "mistral-small-latest"],
+  ]) {
+    await template.selectOption(host);
+    await expect(quick.getByLabel("API Key", { exact: true })).toBeVisible();
+    await expect(quick.getByRole("combobox", { name: "模型", exact: true })).toHaveValue(model);
+    await expect(quick.getByLabel("API Key 环境变量名")).toHaveValue("STUDIO_AI_KEY_" + key);
+    await expect(quick.getByLabel("Base URL")).toBeHidden();
+    await quick.getByRole("combobox", { name: "模型", exact: true }).selectOption("");
+    await quick.getByRole("textbox", { name: /Model ID/ }).fill("custom-model");
+    await quick.getByRole("button", { name: "执行连接测试" }).click();
+    await expect(quick.getByRole("alert")).toContainText("缺少此供应商的 API Key");
+  }
+  await template.selectOption("api.deepseek.com");
+  await expect(quick.getByRole("combobox", { name: "模型", exact: true })).toHaveValue("deepseek-flash");
+  await expect(quick.getByLabel("API Endpoint")).toHaveValue("/chat/completions");
+  await expect(quick.getByLabel("Base URL")).toHaveValue("https://api.deepseek.com");
+  await expect(quick.getByLabel("API Key 环境变量名")).toHaveValue("STUDIO_AI_KEY_DEEPSEEK");
+  await quick.getByRole("button", { name: "执行连接测试" }).click();
+  await expect(quick.getByRole("alert")).toContainText("缺少此供应商的 API Key");
+  await expect(quick.getByRole("button", { name: "保存配置" })).toBeDisabled();
+  await template.selectOption("");
+  await page.getByRole("button", { name: "新增供应商" }).click();
   await form.getByLabel("接口协议", { exact: true }).selectOption("coze_bot");
   await expect(form.getByLabel("Bot ID")).toBeVisible();
   await expect(form.getByLabel("Workflow ID")).toHaveCount(0);
@@ -31,12 +57,12 @@ test("checks the gateway's independent authorization and configuration failure",
   await expect(form.getByLabel("Workflow ID")).toBeVisible();
   await form.getByLabel("接口协议", { exact: true }).selectOption("openai_compatible");
   await form.getByLabel("服务商名称").fill("真实连接待配置");
-  await form.getByLabel("Model ID").fill("test-model");
+  await form.getByRole("textbox", { name: /Model ID/ }).fill("test-model");
   const alias = form.getByLabel("API Key 环境变量名");
   await alias.fill("STUDIO_AI_KEY_UNCONFIGURED_E2E");
   await form.getByLabel("Base URL").fill("https://127.0.0.1");
   await form.getByRole("button", { name: "执行连接测试" }).click();
-  await expect(form.getByRole("alert")).toContainText("不符合服务器");
+  await expect(form.getByRole("alert")).toContainText("与密钥域名绑定不匹配");
   await form.getByLabel("Base URL").fill("https://api.openai.com");
   await alias.fill("STUDIO_AI_KEY_OPENAI");
   await form.getByRole("button", { name: "执行连接测试" }).click();
@@ -56,14 +82,15 @@ test("configures OpenAI in the admin and receives a real SSE answer", async ({ p
   await page.getByRole("button", { name: "登录后台" }).click();
   await expect(page).toHaveURL(/\/admin$/);
   await page.goto("/admin/api-providers");
+  await page.getByLabel("供应商预设").selectOption("");
   await page.getByRole("button", { name: "新增供应商" }).click();
   const form = page.getByRole("dialog");
   await form.getByLabel("服务商名称").fill("OpenAI 生产协议验收");
-  await form.getByLabel("Model ID").fill(liveModel);
+  await form.getByRole("textbox", { name: /Model ID/ }).fill(liveModel);
   await form.getByLabel("Max Tokens", { exact: true }).fill("128");
   await form.getByLabel("每日额度（次数）").fill("3");
   await form.getByRole("button", { name: "执行连接测试" }).click();
-  await expect(form.getByRole("status")).toContainText("供应商连接测试通过", { timeout: 35_000 });
+  await expect(form.getByRole("status")).toContainText("连接测试通过", { timeout: 35_000 });
   await form.getByRole("button", { name: "保存配置" }).click();
   const row = page.getByRole("row").filter({ hasText: liveModel });
   for (const action of ["启用", "设为默认"]) {

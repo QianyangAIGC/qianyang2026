@@ -1,0 +1,1 @@
+ALTER TABLE "studio"."ai_providers" ADD COLUMN "encrypted_api_key" text;

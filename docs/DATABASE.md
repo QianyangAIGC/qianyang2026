@@ -21,6 +21,8 @@ Studio 使用独立 `studio` schema。表由 [Drizzle schema](../src/db/studio/s
 
 目前有 53 张表。内容主键为 UUID，多对多连接使用复合主键。作品状态为 `draft/published/hidden`。公开读取同时检查 `public_authorized`，客户名称独立检查 `customer_public`，撤回为草稿会重置发布时间。新增字段与路线迁移保留历史数据，旧发布状态仍需要独立公开授权。
 
+迁移 `0012` 在 `ai_providers` 新增可空的 `encrypted_api_key`。密文使用 AES-256-GCM，绑定供应商记录、协议和目标地址。历史记录继续读取原环境变量引用。
+
 ## ER 关系
 
 ```mermaid

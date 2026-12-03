@@ -79,12 +79,14 @@ type Protocol = (input: Input, config: ProviderConfig, send: (payload: object, p
 
 const openai: Protocol = async function* (input, config, send) {
   const modern = config.baseUrl === "https://api.openai.com" || config.baseUrl === "https://api.openai.com/";
+  const deepseek = new URL(config.baseUrl).hostname === "api.deepseek.com";
   const response = await send({
     model: input.modelKey, messages: [...(input.systemPrompt ? [{ role: "system", content: input.systemPrompt }] : []),
       ...input.messages.map(({ role, text }) => ({ role, content: text }))],
     ...(modern ? { max_completion_tokens: config.maxTokens } : { max_tokens: config.maxTokens }),
     ...(config.temperature !== 1 ? { temperature: config.temperature } : {}), stream: config.streaming,
-    ...(modern && config.streaming ? { stream_options: { include_usage: true } } : {}),
+    ...(deepseek ? { thinking: { type: "disabled" } } : {}),
+    ...((modern || deepseek) && config.streaming ? { stream_options: { include_usage: true } } : {}),
   });
   if (!config.streaming) {
     const result = await json(response);
@@ -167,9 +169,9 @@ const custom: Protocol = async function* (input, config, send) {
 
 const registry = { openai_compatible: openai, coze_bot: cozeBot, coze_workflow: cozeWorkflow, custom_http: custom };
 
-export function createProvider(config: ProviderConfig, transport: ProviderTransport = sendToProvider): ProviderAdapter {
+export function createProvider(config: ProviderConfig, transport: ProviderTransport = sendToProvider, credential?: string): ProviderAdapter {
   const url = providerTarget(config);
-  const secret = providerSecret(config.secretRef);
+  const secret = credential ?? providerSecret(config.secretRef);
   if (!secret) throw new AppError("AI_KEY_MISSING", 503, "服务端缺少此供应商的 API Key 配置。");
   const key: string = secret;
   async function* run(input: Input): AsyncGenerator<AIStreamEvent> {
@@ -194,12 +196,13 @@ export function createProvider(config: ProviderConfig, transport: ProviderTransp
   }
   return {
     async testConnection(signal) {
-      let answered = false;
+      let reply = "";
       for await (const part of run({ modelKey: config.modelKey, systemPrompt: "",
         messages: [{ role: "user", text: "请用一句简短文字确认当前对话服务可以响应。" }], signal })) {
-        if (part.type === "text" && part.text.trim()) answered = true;
+        if (part.type === "text" && reply.length < 400) reply = (reply + part.text).trimStart().slice(0, 400);
       }
-      if (!answered) throw upstreamFailure();
+      if (!reply) throw upstreamFailure();
+      return reply.trimEnd();
     },
     stream: run,
   };

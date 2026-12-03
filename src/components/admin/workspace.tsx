@@ -57,11 +57,11 @@ export function AdminHeader({ displayName }: { displayName: string }) {
   </header>;
 }
 
-export function AdminLayout({ displayName, children }: { displayName: string; children: ReactNode }) {
+export function AdminLayout({ displayName, brandName, children }: { displayName: string; brandName: string; children: ReactNode }) {
   return <div className={`studio-theme ${styles.theme} ${styles.shell}`}>
     <aside className={styles.sidebar}><div className={styles.sideInner}>
       <Link className={styles.brand} href="/admin"><span className={styles.brandMark} aria-hidden="true" />
-        <span><strong>AIGC Studio</strong><small>企业管理后台</small></span></Link>
+        <span><strong>{brandName}</strong><small>企业管理后台</small></span></Link>
       <AdminSidebar />
     </div></aside>
     <div><AdminHeader displayName={displayName} /><main className={styles.main}>{children}</main></div>

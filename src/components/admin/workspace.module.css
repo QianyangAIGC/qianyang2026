@@ -75,6 +75,12 @@
 .dialogBody form { gap: 14px; }
 .field label { font-size: var(--small); font-weight: 750; }
 .field .subtle { font-size: var(--small); }
+.mediaUpload summary { width: fit-content; list-style: none; cursor: pointer; }
+.mediaUpload summary::-webkit-details-marker { display: none; }
+.mediaUpload > div { margin-top: 8px; }
+.mediaUpload input[type="file"] { display: block; width: 100%; margin-top: 4px; }
+.mediaSearch summary { width: fit-content; cursor: pointer; color: var(--subtle-text); font-size: var(--small); }
+.mediaSearch .actions { margin-top: 8px; }
 .dialogBody .actions { margin-top: 8px; }
 .screenReader { position: absolute; overflow: hidden; clip-path: inset(50%); width: 1px; height: 1px; white-space: nowrap; }
 @media(max-width: 960px) { .shell { grid-template-columns: 200px minmax(0, 1fr); } .summaryGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

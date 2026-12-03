@@ -14,7 +14,7 @@ const navigation = [
   { href: "#controls", label: "交互组件" },
 ] as const;
 const palette = [
-  ["background", "#F4EEE5"], ["surface", "#EAE4D9"], ["stone", "#D8D4CB"],
+  ["background", "#FFFFFF"], ["surface", "#EAE4D9"], ["stone", "#D8D4CB"],
   ["foreground", "#1A1A1A"], ["muted", "#77736C"], ["accent", "#E87E22"], ["border", "#D5CEC3"],
 ] as const;
 const icons: ReadonlyArray<[StudioIconName, string]> = [["film", "影片"], ["box", "模型"], ["layers", "图层"], ["search", "搜索"], ["arrowUpRight", "导航"], ["error", "异常"]];

@@ -1,6 +1,6 @@
 export const studioIconKeys = [
   "arrowDown", "arrowRight", "arrowUpRight", "box", "error", "film",
-  "image", "layers", "menu", "scan", "search", "close",
+  "image", "layers", "menu", "messageCircle", "scan", "search", "close",
 ] as const;
 
 export type StudioIconName = (typeof studioIconKeys)[number];

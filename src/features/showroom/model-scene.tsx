@@ -1,15 +1,16 @@
 "use client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Html, OrbitControls } from "@react-three/drei";
+import { ContactShadows, Environment, Html, OrbitControls } from "@react-three/drei";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
-  AnimationMixer, Box3, EquirectangularReflectionMapping, Mesh, MeshStandardMaterial, PerspectiveCamera, SkinnedMesh,
+  AnimationMixer, Box3, EquirectangularReflectionMapping, Euler, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, SkinnedMesh,
   MathUtils, Sphere, Spherical, Texture, Vector3, type AnimationAction, type Material,
 } from "three";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import type { ModelInspection, SceneProps } from "./viewer-types";
 import styles from "./showroom.module.css";
 
@@ -28,6 +29,7 @@ function inspect(gltf: GLTF) {
   const scale = 3 / extent;
   const center = bounds.getCenter(new Vector3()).multiplyScalar(-scale);
   const radius = bounds.getBoundingSphere(new Sphere()).radius * scale;
+  const normalizedBounds = bounds.applyMatrix4(new Matrix4().makeScale(scale, scale, scale)).translate(center);
   const nodes: { name?: string }[] = gltf.parser.json.nodes ?? [];
   const capabilities: ModelInspection = {
     parts: parts.map((part, index) => {
@@ -39,7 +41,7 @@ function inspect(gltf: GLTF) {
       ...(material instanceof MeshStandardMaterial ? { metalness: material.metalness, roughness: material.roughness } : {}) })),
     clips: gltf.animations.map((clip, index) => ({ id: clip.uuid, name: clip.name || `片段 ${index + 1}` })),
   };
-  return { gltf, parts, materials: [...materials.values()], center, radius, scale, capabilities };
+  return { gltf, parts, materials: [...materials.values()], center, radius, scale, normalizedBounds, capabilities };
 }
 
 function disposeModel(model: GLTF) {
@@ -89,7 +91,7 @@ function StudioLighting({ mode, intensity, onError }: {
 
 type RuntimeModel = ReturnType<typeof inspect>;
 
-function Runtime({ source, settings, limited, rotating, wireframe, playing, animation, hidden, cameraCommand,
+function Runtime({ source, settings, limited, product, rotating, wireframe, playing, animation, hidden, cameraCommand,
   onLoaded, onError, onLightingError, onHotspot }: SceneProps) {
   const { camera, gl, size, invalidate } = useThree();
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
@@ -98,13 +100,16 @@ function Runtime({ source, settings, limited, rotating, wireframe, playing, anim
   const action = useRef<AnimationAction | null>(null);
   const mixer = useMemo(() => loaded ? new AnimationMixer(loaded.gltf.scene) : null, [loaded]);
   const orientation = useMemo(() => settings.rotation.map(MathUtils.degToRad) as [number, number, number], [settings.rotation]);
+  const shadowBounds = useMemo(() => product && !limited && loaded
+    ? loaded.normalizedBounds.clone().applyMatrix4(new Matrix4().makeRotationFromEuler(new Euler(...orientation)))
+    : null, [loaded, limited, orientation, product]);
 
   useEffect(() => {
     const abort = new AbortController();
     const maxWorkers = limited ? 1 : 2;
     const draco = new DRACOLoader().setDecoderPath("/showroom/decoders/draco/").setWorkerLimit(maxWorkers);
     const textures = new KTX2Loader().setTranscoderPath("/showroom/decoders/basis/").setWorkerLimit(maxWorkers).detectSupport(gl);
-    const loader = new GLTFLoader().setDRACOLoader(draco).setKTX2Loader(textures);
+    const loader = new GLTFLoader().setDRACOLoader(draco).setKTX2Loader(textures).setMeshoptDecoder(MeshoptDecoder);
     let model: GLTF | undefined;
     const contextLost = (event: Event) => { event.preventDefault(); onError(); };
     gl.domElement.addEventListener("webglcontextlost", contextLost);
@@ -204,6 +209,10 @@ function Runtime({ source, settings, limited, rotating, wireframe, playing, anim
     <ambientLight intensity={settings.environment === "neutral" ? 1.65 : 0.85} />
     <directionalLight intensity={settings.environment === "soft" ? 1.1 : 1.65} position={[3, 5, 3]} />
     {settings.environment !== "neutral" && <StudioLighting mode={settings.environment} intensity={settings.intensity} onError={onLightingError} />}
+    {shadowBounds && <group visible={!wireframe && !playing && !hidden.length && settings.background !== "ink"}>
+      <ContactShadows position={[0, shadowBounds.min.y - 0.015, 0]} scale={4.8} far={1.5}
+        color="#1a1a1a" opacity={0.38} blur={2.5} resolution={128} frames={1} smooth={false} />
+    </group>}
     <OrbitControls ref={controls} enableDamping={false} autoRotate={rotating && !!loaded} autoRotateSpeed={0.65}
       minDistance={(frame?.distance ?? 4) * 0.23} maxDistance={(frame?.distance ?? 4) * 4} />
     {loaded && <group rotation={orientation}>

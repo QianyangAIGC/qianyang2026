@@ -1,10 +1,11 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { MediaSelector } from "@/components/admin/controls";
 import ui from "@/components/admin/workspace.module.css";
 import { adminJson, adminRequest } from "@/features/admin/http";
 import type { CategoryIcon } from "@/features/admin/contracts";
-import { companyInput, siteInput, type CompanyInput, type SiteInput } from "./contracts";
+import { companyInput, defaultBrandName, followsCompanyName, siteInput, type CompanyInput, type SiteInput } from "./contracts";
 import styles from "./brand-admin.module.css";
 
 type FieldProps = { label: string; value: string; onChange: (value: string) => void; multiline?: boolean; type?: string; max?: number };
@@ -42,6 +43,7 @@ const emptyCompany: CompanyInput = {
 };
 
 export function CompanyEditor({ initial }: { initial: CompanyInput | null }) {
+  const router = useRouter();
   const [data, setData] = useState(initial ?? emptyCompany);
   const [working, setWorking] = useState(false);
   const [feedback, setFeedback] = useState({ error: false, message: "" });
@@ -59,6 +61,7 @@ export function CompanyEditor({ initial }: { initial: CompanyInput | null }) {
       await adminRequest("/api/v1/admin/brand/company", adminJson("PUT", parsed.data));
       const updated = await adminRequest<CompanyInput>("/api/v1/admin/brand/company");
       setData(updated);
+      router.refresh();
       setFeedback({ error: false, message: "企业资料已保存。" });
     } catch (error) { setFeedback({ error: true, message: error instanceof Error ? error.message : "保存失败。" }); }
     finally { setWorking(false); }
@@ -120,6 +123,7 @@ export function CompanyEditor({ initial }: { initial: CompanyInput | null }) {
 
 type SettingsWorkspace = Awaited<ReturnType<typeof import("@/server/studio/brand-settings").readSettingsWorkspace>>;
 export function SiteEditor({ initial, icons }: { initial: SettingsWorkspace; icons: CategoryIcon[] }) {
+  const router = useRouter();
   const [workspace, setWorkspace] = useState(initial);
   const [data, setData] = useState(initial.draft?.data ?? initial.live);
   const [draftId, setDraftId] = useState<string | null>(initial.draft?.id ?? null);
@@ -150,6 +154,7 @@ export function SiteEditor({ initial, icons }: { initial: SettingsWorkspace; ico
     try {
       await adminRequest("/api/v1/admin/site-revisions", adminJson("PATCH", { id, action, expectedVersion: workspace.live.version }));
       const latest = await adminRequest<SettingsWorkspace>("/api/v1/admin/site-revisions");
+      router.refresh();
       setWorkspace(latest); setData(latest.live); setDraftId(null);
       setFeedback({ error: false, message: action === "publish" ? "网站设置已发布。" : "网站配置已恢复。" });
     } catch (error) { setFeedback({ error: true, message: error instanceof Error ? error.message : "更新网站设置失败。" }); }
@@ -158,7 +163,10 @@ export function SiteEditor({ initial, icons }: { initial: SettingsWorkspace; ico
 
   return <form key={data.version} className={styles.form} onSubmit={(event) => void save(event)}>
     <Panel title="品牌首页">
-      <Field label="企业品牌名称" value={data.siteTitle} max={120} onChange={(siteTitle) => patch({ siteTitle })} />
+      <Field label="企业品牌名称" value={followsCompanyName(data.siteTitle, presentation.brandNameMode) ? "" : data.siteTitle}
+        max={120} onChange={(siteTitle) => patch({ siteTitle: siteTitle || defaultBrandName,
+          presentation: { ...presentation, brandNameMode: siteTitle ? "custom" : "company" } })} />
+      <p className={ui.subtle}>留空时，页首、页脚和后台跟随「企业信息」中的名称。填写独立品牌名后，发布网站设置即可生效。</p>
       <Field label="首页大标题（每行一段）" value={data.heroTitle} max={150} multiline onChange={(heroTitle) => patch({ heroTitle })} />
       <Field label="首页简介" value={data.defaultDescription} max={500} multiline onChange={(defaultDescription) => patch({ defaultDescription })} />
       <Field label="首页副标题" value={presentation.heroSubtitle} max={500} multiline onChange={(heroSubtitle) => display({ heroSubtitle })} />

@@ -6,7 +6,9 @@
 .outline,.primary { display:inline-flex; align-items:center; border:1px solid var(--foreground); min-height:44px; padding:8px 16px; border-radius:var(--pill); }
 .primary { background:var(--foreground); color:var(--background); }
 .context { color:var(--subtle-text); font-size:var(--small); }
+.context a { text-decoration:underline; text-underline-offset:.2em; }
 .welcome { font-size:1.25em; }
+.conversation { display:grid; gap:12px; align-content:start; min-width:0; }
 .thread { display:grid; gap:22px; padding:0; list-style:none; margin:0; }
 .thread:empty { display:none; }
 .question,.answer,.composer { padding:clamp(14px,3vw,28px); border-radius:var(--radius); overflow-wrap:anywhere; }
@@ -26,3 +28,11 @@
 .composer label { display:grid; gap:6px; }
 .composer textarea { width:100%; min-width:0; }
 .error { color:var(--danger); }
+.compact { flex:1; min-height:0; width:100%; grid-template-rows:auto minmax(0,1fr) auto; gap:0; border:0; padding:0; }
+.compact .toolbar { padding:8px 12px; border-bottom:1px solid var(--border); }
+.compact .toolbar label, .compact .toolbar select { min-width:0; max-width:100%; }
+.compact .conversation { padding:12px; overflow:auto; overscroll-behavior:contain; }
+.compact .composer { padding:12px; border-radius:0; gap:8px; }
+.compact .composer textarea { font-size:16px; resize:none; }
+.compact .outline, .compact .primary { padding-inline:12px; }
+.compact .question, .compact .answer { padding:12px; }

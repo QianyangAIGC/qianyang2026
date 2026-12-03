@@ -5,10 +5,10 @@ import { PrimaryButton, StudioIcon } from "@/components/studio/primitives";
 import { BrandFrame } from "@/features/brand/public-shell";
 import brand from "@/features/brand/brand.module.css";
 import styles from "@/features/capabilities/capabilities.module.css";
-import { readWebsite } from "@/server/studio/brand-public";
+import { brandMetadata, readWebsite } from "@/server/studio/brand-public";
 import { publicServices } from "@/server/studio/capabilities";
 
-export const metadata = { title: "企业服务 · AIGC Studio" };
+export const generateMetadata = () => brandMetadata("企业服务");
 
 export default async function ServicesPage() {
   await connection();

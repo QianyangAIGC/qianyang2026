@@ -54,6 +54,7 @@ test("checks studio pages and administrator layout at three viewport sizes", asy
         const icon = document.querySelector('a[aria-label="搜索作品"] svg');
         return {
           scrollWidth: document.documentElement.scrollWidth, viewport: window.innerWidth,
+          canvasColor: tokens?.backgroundColor, bodyColor: getComputedStyle(document.body).backgroundColor,
           background: tokens?.getPropertyValue("--background").trim(), foreground: tokens?.getPropertyValue("--foreground").trim(),
           accent: tokens?.getPropertyValue("--accent").trim(),
           displaySize: parseFloat(getComputedStyle(document.querySelector("h1") ?? document.body).fontSize),
@@ -67,7 +68,9 @@ test("checks studio pages and administrator layout at three viewport sizes", asy
       });
       metrics.push({ device, path, ...snapshot });
       expect.soft(snapshot.scrollWidth, label).toBe(width);
-      expect.soft(snapshot.background?.toUpperCase(), label).toBe("#F4EEE5");
+      expect.soft(snapshot.background?.toUpperCase(), label).toBe("#FFFFFF");
+      expect.soft(snapshot.canvasColor, label).toBe("rgb(255, 255, 255)");
+      expect.soft(snapshot.bodyColor, label).toBe("rgb(255, 255, 255)");
       expect.soft(snapshot.foreground?.toUpperCase(), label).toBe("#1A1A1A");
       expect.soft(snapshot.accent?.toUpperCase(), label).toBe("#E87E22");
       expect.soft(snapshot.modelRequests, label).toBe(0);

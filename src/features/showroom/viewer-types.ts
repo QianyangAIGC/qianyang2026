@@ -10,6 +10,7 @@ export type SceneProps = {
   source: string;
   settings: ViewerSettings;
   limited: boolean;
+  product: boolean;
   rotating: boolean;
   wireframe: boolean;
   playing: boolean;

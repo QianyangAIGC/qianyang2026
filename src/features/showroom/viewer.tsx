@@ -18,8 +18,8 @@ class SceneBoundary extends Component<{ children: ReactNode; onError: () => void
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-export function ShowroomViewer({ source, poster, settings }: {
-  source: { url: string; bytes: number } | null; poster: string | null; settings: ViewerSettings;
+export function ShowroomViewer({ source, poster, settings, product = false }: {
+  source: { url: string; bytes: number } | null; poster: string | null; settings: ViewerSettings; product?: boolean;
 }) {
   const frame = useRef<HTMLElement>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "failed" | "unsupported" | "heavy">("idle");
@@ -97,7 +97,7 @@ export function ShowroomViewer({ source, poster, settings }: {
       {poster && status !== "ready" && <Image className={styles.poster} src={poster} alt="展品静态预览" fill unoptimized />}
       {active && source && <div className={styles.canvas} data-ready={status === "ready" || undefined}>
         <SceneBoundary key={attempt} onError={onError}>
-          <Scene source={source.url} settings={custom} {...{ limited, rotating, wireframe, playing, animation, hidden }}
+          <Scene source={source.url} settings={custom} {...{ limited, product, rotating, wireframe, playing, animation, hidden }}
             cameraCommand={command} onLoaded={onLoaded} onError={onError} onLightingError={onLightingError} onHotspot={setHotspot} />
         </SceneBoundary>
       </div>}

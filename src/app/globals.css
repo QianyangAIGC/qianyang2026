@@ -5,7 +5,7 @@
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --primary-light: #eff6ff;
-  --page-background: #f6f8fc;
+  --page-background: #ffffff;
   --surface: #ffffff;
   --surface-secondary: #f1f5f9;
   --text-primary: #0f172a;
@@ -25,7 +25,7 @@
   --ink: #171717;
   --ink-soft: #262626;
   --paper: #fff;
-  --editorial-bg: #f4f3ef;
+  --editorial-bg: var(--page-background);
   --soft: #f7f7f5;
   --line: #deded8;
   --line-dark: #353535;

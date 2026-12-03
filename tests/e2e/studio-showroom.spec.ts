@@ -121,7 +121,7 @@ test("publishes a real compressed animated model and protects original engineeri
   await guest.getByRole("link", { name: "UE 工程", exact: true }).click();
   const card = guest.getByRole("link", { name: /舞台装置材质验证/ });
   await expect(card).toBeVisible();
-  await expect(guest.locator("canvas")).toHaveCount(0);
+  await expect(guest.getByRole("main").locator("canvas")).toHaveCount(0);
   expect(traffic).not.toContain(`/api/v1/assets/${model}`);
   await guest.screenshot({ path: "artifacts/studio-showroom/listing.png", fullPage: true });
   await card.click();
@@ -136,7 +136,8 @@ test("publishes a real compressed animated model and protects original engineeri
   expect(traffic).not.toContain(`/api/v1/assets/${model}`);
   await guest.getByRole("button", { name: "加载实时 3D" }).click();
   await expect(guest.getByText("实时 3D 已加载", { exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(guest.locator("canvas")).toBeVisible();
+  const canvas = guest.getByRole("region", { name: "3D 模型查看器" }).locator("canvas");
+  await expect(canvas).toBeVisible();
   expect(traffic).toEqual(expect.arrayContaining([
     `/api/v1/assets/${model}`, "/showroom/decoders/draco/draco_decoder.wasm",
     "/showroom/decoders/basis/basis_transcoder.wasm", "/studio/studio-small-03-1k.hdr",
@@ -144,7 +145,6 @@ test("publishes a real compressed animated model and protects original engineeri
 
   await guest.getByRole("button", { name: "暂停动画" }).click();
   await guest.getByLabel("动画片段").selectOption({ label: "Turn" });
-  const canvas = guest.locator("canvas");
   const beforeAnimation = await canvas.screenshot();
   await guest.getByRole("button", { name: "播放动画" }).click();
   await expect.poll(async () => (await canvas.screenshot()).equals(beforeAnimation)).toBe(false);

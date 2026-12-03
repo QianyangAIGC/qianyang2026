@@ -35,7 +35,13 @@ export const socialLinksSchema = z.array(z.strictObject({ label: short, href: pu
 const navRow = z.strictObject({
   id: z.uuid(), label: short, href: navigationHref, iconId: assetId, position, enabled: z.boolean(), area: z.enum(["header", "footer"]),
 });
+export const defaultBrandName = "AIGC Studio";
+export function followsCompanyName(siteTitle: string, mode?: "company" | "custom") {
+  return mode ? mode === "company" : siteTitle === defaultBrandName;
+}
+
 export const presentationInput = z.strictObject({
+  brandNameMode: z.enum(["company", "custom"]).optional(),
   accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#E87E22"),
   heroSubtitle: text(500).default(""), homeIntro: text(1800).default(""),
   heroSlides: z.array(z.uuid()).max(5).default([]),

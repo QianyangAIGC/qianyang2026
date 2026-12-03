@@ -6,6 +6,7 @@ import { chatInput, providerInput, type GatewayReply } from "@/features/ai-gatew
 import { AppError } from "@/server/errors";
 import type { AIGateway, StudioActor } from "../contracts";
 import { createProvider } from "./adapters";
+import { readProviderKey } from "./credentials";
 import { checkProvider, midnight } from "./providers";
 import { upstreamFailure, type ProviderTransport } from "./transport";
 import { knowledgeGrounding } from "../knowledge/grounding";
@@ -92,7 +93,7 @@ async function begin(actor: ChatActor, raw: unknown, transport?: ProviderTranspo
     if (grounding && !dynamicPromptSupported(config.driver)) {
       throw new AppError("AI_PROFILE_DYNAMIC_UNSUPPORTED", 422, "此供应商尚未支持动态系统提示词。");
     }
-    const adapter = createProvider(config, transport);
+    const adapter = createProvider(config, transport, readProviderKey(config, provider));
     const now = new Date();
     const [running] = await tx.select({ value: sql<number>`count(*)::int` }).from(aiGatewayRuns).where(and(
       eq(aiGatewayRuns.providerId, provider.id), eq(aiGatewayRuns.status, "running"), gt(aiGatewayRuns.leaseUntil, now)));
@@ -192,5 +193,6 @@ async function begin(actor: ChatActor, raw: unknown, transport?: ProviderTranspo
 }
 
 export const aiGateway: AIGateway = {
-  beginChat: beginGatewayChat, readSession: readGatewaySession, stopChat: stopGatewayChat, testConnection: checkProvider,
+  beginChat: beginGatewayChat, readSession: readGatewaySession, stopChat: stopGatewayChat,
+  testConnection: (actor, config, signal, credentials) => checkProvider(actor, config, signal, undefined, credentials),
 };

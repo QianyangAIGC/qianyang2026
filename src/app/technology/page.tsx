@@ -5,11 +5,11 @@ import { BrandFrame } from "@/features/brand/public-shell";
 import brand from "@/features/brand/brand.module.css";
 import styles from "@/features/capabilities/capabilities.module.css";
 import { ProjectBlocks } from "@/features/studio-content/block-renderers";
-import { readWebsite } from "@/server/studio/brand-public";
+import { brandMetadata, readWebsite } from "@/server/studio/brand-public";
 import { publicTechnologies } from "@/server/studio/capabilities";
 import { readCompany } from "@/server/studio/company-content";
 
-export const metadata = { title: "技术能力 · AIGC Studio" };
+export const generateMetadata = () => brandMetadata("技术能力");
 
 export default async function TechnologyPage() {
   await connection();

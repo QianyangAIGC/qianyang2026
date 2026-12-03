@@ -31,7 +31,9 @@ export const providerInput = z.strictObject({
   if (config.driver === "coze_workflow" && !config.workflowId) ctx.addIssue({ code: "custom", path: ["workflowId"], message: "请输入 Workflow ID。" });
 });
 export type ProviderConfig = z.infer<typeof providerInput>;
+export const providerApiKey = z.string().regex(/^[!-~]{12,512}$/);
 export type ProviderRecord = { id: string; version: number; enabled: boolean; isDefault: boolean; keyConfigured: boolean;
+  keyStored: boolean;
   lastVerified: string; today: number; success: number; failed: number; measuredTokens: number; config: ProviderConfig };
 export const chatInput = z.strictObject({ sessionId: z.uuid().optional(), message: z.string().trim().min(1).max(2000),
   profileKey: profileKey.optional(), pagePath: pagePath.optional(), regenerate: z.boolean().optional(),
